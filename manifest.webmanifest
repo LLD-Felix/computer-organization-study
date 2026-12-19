@@ -1,0 +1,16 @@
+{
+  "name": "计组学习 · 计算机组成原理",
+  "short_name": "计组学习",
+  "description": "计算机组成原理知识点精讲与章节题库练习（安卓手机 / 平板优化）",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f3f5f9",
+  "theme_color": "#2563eb",
+  "lang": "zh-CN",
+  "icons": [
+    { "src": "assets/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}
