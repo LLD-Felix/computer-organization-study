@@ -334,7 +334,8 @@
       } else if (q.type === "multi") {
         const a = p.ans[qid]; if (a && a.graded) return;
         p.draft = p.draft || {};
-        let cur = p.draft[qid] || "";
+        const tr = (p.trace && p.trace[qid]) || null;
+        let cur = p.draft[qid] || (tr && typeof tr.ans === "string" ? tr.ans : "");
         cur = cur.indexOf(k) >= 0 ? cur.replace(k, "") : cur + k;
         p.draft[qid] = cur.split("").sort().join("");
         S.savePaper(); App.reload();
@@ -493,11 +494,14 @@
     const review = p.mode === "exam" && p.submitted;
     let grid = "";
     p.qids.forEach((id, i) => {
-      const q = S.question(id), a = p.ans[id];
+      const q = S.question(id), cur = p.ans[id];
+      const tr = p.mode === "practice" && p.trace ? p.trace[id] : null;
+      const a = cur || tr;
       let cls = "";
       const filled = ansFilled(a) || draftFilled(p, id);
       if (p.mode === "practice") {
-        if (a && a.graded) cls = a.correct ? " ok" : " bad";
+        if (cur && cur.graded) cls = cur.correct ? " ok" : " bad";
+        else if (tr) cls = (tr.c ? " ok" : " bad") + " trace";
         else if (filled) cls = " done";
       } else if (review) {
         if (a && a.graded) cls = a.correct ? " ok" : " bad";
@@ -510,7 +514,7 @@
       grid += '<button class="' + cls.trim() + '" data-j="' + i + '">' + (i + 1) + "</button>";
     });
     const legend = p.mode === "practice" || review
-      ? '<div class="sheet-legend"><span><i style="background:var(--ok-soft)"></i>答对</span><span><i style="background:var(--bad-soft)"></i>答错</span><span><i style="background:var(--primary-soft)"></i>未判分</span><span><i style="background:var(--card-2);border:1px solid var(--border)"></i>未做</span></div>'
+      ? '<div class="sheet-legend"><span><i style="background:var(--ok-soft)"></i>答对</span><span><i style="background:var(--bad-soft)"></i>答错</span><span><i style="background:var(--primary-soft)"></i>未判分</span><span><i style="background:var(--card-2);border:1px solid var(--border)"></i>未做</span><span><i style="background:var(--card-2);border:1.5px dashed var(--muted)"></i>上次记录</span></div>'
       : '<div class="sheet-legend"><span><i style="background:var(--primary-soft)"></i>已答</span><span><i style="background:var(--card-2);border:1px solid var(--border)"></i>未答</span><span>· 点击题号跳转</span></div>';
     U.modal({
       title: "答题卡 · " + (p.idx + 1) + " / " + p.qids.length,
@@ -540,27 +544,37 @@
     const a = p.ans[q.id] || null;
     const inExam = p.mode === "exam";
     const review = inExam && p.submitted;
+    const trace = (!inExam && !a && p.trace) ? p.trace[q.id] : null;
+    const objective = q.type === "single" || q.type === "multi" || q.type === "judge";
     const graded = inExam ? review : !!(a && a.graded);
-    const revealed = graded || !!(p.reveal && p.reveal[q.id]);
+    const revealed = graded || (!!trace && objective) || !!(p.reveal && p.reveal[q.id]);
     let h = '<article class="q-card card" data-qid="' + q.id + '">';
     h += '<div class="q-head"><span class="q-no">第 ' + (idx + 1) + " 题</span>" +
       '<span class="chip blue">' + S.TYPE_NAME[q.type] + "</span>" +
-      '<span class="chip">' + U.esc(q.src) + " #" + q.num + "</span><span class=\"spacer\"></span>" +
+      '<span class="chip">' + U.esc(q.src) + " #" + q.num + "</span>" +
+      (trace ? '<span class="chip trace-chip">🕘 上次作答</span>' : "") +
+      '<span class="spacer"></span>' +
       '<button class="text-btn small" data-fav="' + q.id + '">' + (S.isFav(q.id) ? "★ 已收藏" : "☆ 收藏") + "</button>" +
       '<button class="text-btn small" data-edit-q="' + q.id + '">修改</button></div>';
     h += '<div class="q-stem">' + U.esc(q.stem) + "</div>";
 
     if (q.type === "single" || q.type === "multi") {
       const order = (p.qOrder && p.qOrder[q.id]) || optKeys(q);
-      const selected = graded ? ((a && a.ans) || "") : (inExam ? ((a && a.ans) || "") : ((p.draft && p.draft[q.id]) || ""));
+      const draftSel = (p.draft && p.draft[q.id]) || "";
+      const selected = graded
+        ? ((a && a.ans) || "")
+        : (inExam
+            ? ((a && a.ans) || "")
+            : (draftSel || (trace ? String(trace.ans || "") : "")));
+      const marked = graded || !!trace;
       h += '<div class="q-opts">';
       order.forEach((k) => {
         let cls = "opt-btn";
-        if (graded) {
+        if (marked) {
           const isAns = q.ans.indexOf(k) >= 0, isSel = selected.indexOf(k) >= 0;
           if (isAns) cls += " correct"; else if (isSel) cls += " wrong"; else cls += " dim";
         } else if (selected.indexOf(k) >= 0) cls += " selected";
-        const mark = graded ? (q.ans.indexOf(k) >= 0 ? "✓" : (selected.indexOf(k) >= 0 ? "✗" : "")) : "";
+        const mark = marked ? (q.ans.indexOf(k) >= 0 ? "✓" : (selected.indexOf(k) >= 0 ? "✗" : "")) : "";
         h += '<button class="' + cls + '" data-opt="' + k + '"' + (graded ? " disabled" : "") + '><span class="ol">' + k + '</span><span class="ot">' + U.esc(q.opts[k]) + "</span>" + (mark ? '<span class="mark">' + mark + "</span>" : "") + "</button>";
       });
       h += "</div>";
@@ -572,11 +586,14 @@
         h += '<p class="multi-tip">多选题：可选多项，选择会自动保存，交卷后统一判分。</p>';
       }
     } else if (q.type === "judge") {
-      const sel = graded ? ((a && a.ans) || "") : ((a && a.ans) || "");
+      const sel = graded
+        ? ((a && a.ans) || "")
+        : (trace ? String(trace.ans || "") : ((a && a.ans) || ""));
+      const marked = graded || !!trace;
       h += '<div class="judge-row">';
       ["对", "错"].forEach((val) => {
         let cls = "judge-btn";
-        if (graded) { if (q.ans === val) cls += " correct"; else if (sel === val) cls += " wrong"; }
+        if (marked) { if (q.ans === val) cls += " correct"; else if (sel === val) cls += " wrong"; }
         else if (sel === val) cls += " selected";
         h += '<button class="' + cls + '" data-judge="' + val + '"' + (graded ? " disabled" : "") + ">" + (val === "对" ? "✓ 对" : "✗ 错") + "</button>";
       });
@@ -609,15 +626,21 @@
       const judged = a && typeof a.correct === "boolean";
       if (judged) {
         h += '<div class="result-banner ' + (a.correct ? "ok" : "bad") + '">' + (a.correct ? "✅ 自评：答对了" : "❌ 自评：答错了") + "</div>";
-      } else if (revealed) {
-        if (graded) h += '<div class="result-banner info">📝 主观题：请对照参考答案自评</div>';
-        h += '<div class="self-judge"><button class="btn ok" data-self="1">我答对了</button><button class="btn bad" data-self="0">我答错了</button></div>';
+      } else {
+        if (trace) h += '<div class="result-banner trace">🕘 上次自评：' + (trace.c ? "答对" : "答错") + " · 已保留上次填写内容，可重新作答</div>";
+        if (revealed) {
+          if (graded) h += '<div class="result-banner info">📝 主观题：请对照参考答案自评</div>';
+          h += '<div class="self-judge"><button class="btn ok" data-self="1">我答对了</button><button class="btn bad" data-self="0">我答错了</button></div>';
+        }
       }
     } else if (graded) {
       const ua = a && a.ans;
       if (!ua) h += '<div class="result-banner bad">⏭ 未作答 · 正确答案：' + U.esc(q.ansDisp || q.ans) + "</div>";
       else if (a.correct) h += '<div class="result-banner ok">✅ 回答正确</div>';
       else h += '<div class="result-banner bad">❌ 回答错误 · 正确答案：' + U.esc(q.ansDisp || q.ans) + "</div>";
+    } else if (trace) {
+      const ta = trace.ans === undefined || trace.ans === null ? "" : String(trace.ans);
+      h += '<div class="result-banner trace">🕘 上次作答：' + (ta ? U.esc(ta) : "未作答") + " · " + (trace.c ? "回答正确" : "回答错误") + " · 可重新作答并更新记录</div>";
     }
 
     /* 解析区 */
@@ -627,7 +650,8 @@
         h += '<h4>🔍 选项逐项解析</h4><div class="oe-list">';
         optKeys(q).forEach((k) => {
           const isAns = q.ans.indexOf(k) >= 0;
-          const isSelWrong = !isAns && a && a.ans && a.ans.indexOf(k) >= 0 && (graded || inExam);
+          const chosen = graded ? (a && a.ans) : (trace ? trace.ans : (a && a.ans));
+          const isSelWrong = !isAns && chosen && String(chosen).indexOf(k) >= 0 && (graded || !!trace || inExam);
           const cls = isAns ? " correct" : (isSelWrong ? " wrong" : "");
           const tag = isAns ? '<span class="oe-tag">✓ 正确</span>' : (isSelWrong ? '<span class="oe-tag">✗ 所选错误</span>' : "");
           h += '<div class="oe-item' + cls + '"><b>' + k + ". " + U.esc(q.opts[k]) + "</b>" + tag + "<br>" + U.esc(q.oe[k] || (isAns ? "该选项为正确答案。" : "该选项不正确。")) + "</div>";
@@ -637,7 +661,8 @@
         h += '<h4>🔍 选项逐项解析</h4><div class="oe-list">';
         ["对", "错"].forEach((v) => {
           const isAns = q.ans === v;
-          const isSelWrong = !isAns && a && a.ans === v && (graded || inExam);
+          const chosen = graded ? (a && a.ans) : (trace ? trace.ans : (a && a.ans));
+          const isSelWrong = !isAns && chosen === v && (graded || !!trace || inExam);
           const cls = isAns ? " correct" : (isSelWrong ? " wrong" : "");
           h += '<div class="oe-item' + cls + '"><b>' + v + "</b>" + (isAns ? '<span class="oe-tag">✓ 正确</span>' : (isSelWrong ? '<span class="oe-tag">✗ 所选错误</span>' : "")) + "<br>" + U.esc(q.oe[v] || "") + "</div>";
         });
@@ -746,7 +771,8 @@
           if (rd) {
             U.confirm("再做一遍", "将清空本次试卷的作答与判分，重新开始一次" + (inExam ? "考试" : "练习") + "，是否继续？", "重新开始").then((ok) => {
               if (!ok) return;
-              p.ans = {}; p.draft = {}; p.reveal = {}; p.submitted = false; p.idx = 0; p.startedAt = Date.now(); p.finishedAt = 0;
+              p.ans = {}; p.draft = {}; p.reveal = {}; p.trace = {}; p.submitted = false; p.idx = 0; p.startedAt = Date.now(); p.finishedAt = 0;
+              S.applyAnswerTraces(p);
               S.savePaper(); App.reload({ keepScroll: false });
             });
             return;

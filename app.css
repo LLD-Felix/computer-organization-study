@@ -832,3 +832,23 @@ html[data-who="B"] .midterm-card{
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important}
 }
+
+/* ============ 已做题痕迹 ============ */
+.chip.trace-chip{
+  background:var(--warn-soft);color:var(--warn);border-color:transparent;font-weight:700;
+}
+.result-banner.trace{
+  background:linear-gradient(135deg,var(--card-2),var(--primary-soft));
+  color:var(--text);
+  border:1px dashed color-mix(in srgb,var(--primary) 34%,var(--border));
+  font-weight:600;
+  font-size:.88rem;
+}
+.sheet-grid button.trace{
+  outline:1.5px dashed color-mix(in srgb,var(--primary) 55%,var(--muted));
+  outline-offset:-3px;
+}
+.sheet-legend i{
+  display:inline-block;width:.85rem;height:.85rem;border-radius:.25rem;margin-right:.22rem;
+  vertical-align:-.12rem;
+}

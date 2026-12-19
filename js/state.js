@@ -276,6 +276,33 @@
     }
     S.saveProfile();
   };
+  /** 把当前档案中“做过的题”复制到练习卷的只读痕迹区；重新作答会照常覆盖档案记录 */
+  S.applyAnswerTraces = function (paper) {
+    if (!paper || !Array.isArray(paper.qids)) return paper;
+    paper.trace = {};
+    if ((paper.mode || "practice") !== "practice") return paper;
+    paper.draft = paper.draft || {};
+    paper.qids.forEach((id) => {
+      const prev = S.profile && S.profile.answered ? S.profile.answered[id] : null;
+      if (!prev) return;
+      paper.trace[id] = { ans: prev.ans, c: prev.c === true, t: prev.t || 0 };
+      const q = S.qById[id];
+      if (!q || (q.type !== "blank" && q.type !== "short")) return;
+      const current = paper.draft[id];
+      const hasDraft = Array.isArray(current)
+        ? current.some((v) => String(v == null ? "" : v).trim() !== "")
+        : (current != null && String(current).trim() !== "");
+      if (hasDraft) return;
+      if (q.type === "blank") {
+        paper.draft[id] = Array.isArray(prev.ans)
+          ? prev.ans.slice()
+          : [prev.ans == null ? "" : String(prev.ans)];
+      } else {
+        paper.draft[id] = prev.ans == null ? "" : String(prev.ans);
+      }
+    });
+    return paper;
+  };
   S.statsOf = function (ids) {
     const p = S.profile;
     let done = 0, correct = 0;
@@ -316,7 +343,10 @@
   S.loadPaper = function () {
     let p = null;
     try { p = JSON.parse(sessionStorage.getItem(LS_PAPER) || "null"); } catch (e) {}
-    if (p && Array.isArray(p.qids) && p.qids.length && p.qids.every((id) => S.qById[id])) S.paper = p;
+    if (p && Array.isArray(p.qids) && p.qids.length && p.qids.every((id) => S.qById[id])) {
+      if (!p.trace) S.applyAnswerTraces(p);
+      S.paper = p;
+    }
     else S.paper = null;
     return S.paper;
   };
@@ -337,9 +367,10 @@
     });
     S.paper = {
       id: U.uid(), mode: opts.mode || "practice", title: opts.title || "临时试卷",
-      qids: opts.qids.slice(), qOrder: qOrder, ans: {}, idx: 0,
+      qids: opts.qids.slice(), qOrder: qOrder, ans: {}, draft: {}, trace: {}, idx: 0,
       submitted: false, startedAt: Date.now(), finishedAt: 0,
     };
+    S.applyAnswerTraces(S.paper);
     S.savePaper();
     return S.paper;
   };
