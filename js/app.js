@@ -114,7 +114,8 @@
     U.el.view = viewEl;
 
     // 顶栏右侧：当前身份标签（小猫蓝 / 兔子紫，两个界面一眼可分）
-    const whoPill = (who && view.hideTab !== true) ? '<a class="who-pill who-' + who.toLowerCase() + '" href="#/me" title="当前学习档案">' + U.esc(pname(who)) + "</a>" : "";
+    const whoIcon = who === "A" ? "🐱" : who === "B" ? "🐰" : "";
+    const whoPill = (who && view.hideTab !== true) ? '<a class="who-pill who-' + who.toLowerCase() + '" href="#/me" title="当前学习档案"><span class="who-pill-ico" aria-hidden="true">' + whoIcon + '</span><span class="who-pill-txt">' + U.esc(pname(who)) + "</span></a>" : "";
     U.el.topbar.innerHTML = (view.topbar || "") + whoPill;
     viewEl.innerHTML = view.html || "";
     U.el.topbar.classList.toggle("scrolled", false);

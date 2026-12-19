@@ -1,5 +1,5 @@
 /* sw.js — 离线缓存（仅 http/https 下注册；file:// 直接打开不受影响） */
-const CACHE = "jz-study-v3";
+const CACHE = "jz-study-v4";
 const ASSETS = [
   "./", "./index.html", "./a.html", "./b.html", "./app.css", "./manifest.webmanifest",
   "./js/util.js", "./js/md.js", "./js/state.js", "./js/views_learn.js", "./js/views_quiz.js", "./js/views_me.js", "./js/app.js",

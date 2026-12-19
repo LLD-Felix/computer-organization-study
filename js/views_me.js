@@ -21,17 +21,18 @@
     const cloud = !!((cfg.token || "").trim() && (cfg.gistId || "").trim());
     function card(id, s) {
       const sub = (s.done || s.read) ? ("已学 " + s.read + " 张卡片 · 已答 " + s.done + " 题") : "还没有学习记录，从头开始";
+      const petIcon = id === "A" ? "🐱" : "🐰";
       return '<button class="who-card who-' + id.toLowerCase() + '" data-who="' + id + '">' +
-        '<span class="who-tag">' + U.esc(pname(id)) + "</span>" +
+        '<span class="who-tag" aria-hidden="true">' + petIcon + "</span>" +
         "<b>" + U.esc(pname(id)) + "</b>" +
         '<span class="who-desc">' + sub + "</span>" +
         '<em>进入' + U.esc(pname(id)) + "的专属界面 →</em></button>";
     }
     const html = '<div class="who-page">' +
-      '<div class="who-logo">📘</div>' +
+      '<div class="who-logo" aria-hidden="true"><span>🐱</span><i>🐾</i><span>🐰</span></div>' +
       "<h1>计算机组成原理 · 学习站</h1>" +
       '<p class="who-sub">请选择你的专属档案<br><span class="tiny">选定后本设备只显示这个档案的界面和记录；要换人用，到「我的」最下方点「更换使用者」</span></p>' +
-      card("A", a) + card("B", b) +
+      '<div class="who-cards">' + card("A", a) + card("B", b) + "</div>" +
       '<p class="tiny muted who-foot">' + (cloud
         ? "两份档案共用同一份云端 Gist：进入后会自动把你的档案与云端对齐；小猫、兔子各存一份、互不覆盖。"
         : "两人的进度、错题、收藏、修改分别独立保存在“小猫”和“兔子”档案；到「我的 → 云端同步」填一次 GitHub Token，即可两人共用一份 Gist 云同步。") +
@@ -70,7 +71,7 @@
     /* 我的档案（本设备已锁定的身份） */
     html += '<div class="section-title"><span>我的档案</span></div>' +
       '<div class="card me-profile who-' + pid.toLowerCase() + '">' +
-      '<div class="me-who-head"><span class="who-tag">' + U.esc(pname(pid)) + '</span><div><div class="me-who-title">' + U.esc(pname(pid)) + " · 专属界面</div>" +
+      '<div class="me-who-head"><span class="who-tag" aria-hidden="true">' + (pid === "A" ? "🐱" : "🐰") + '</span><div><div class="me-who-title">' + U.esc(pname(pid)) + " · 专属界面</div>" +
       '<div class="tiny muted">本设备锁定为' + U.esc(pname(pid)) + "，只显示你的进度与记录</div></div></div>" +
       '<div class="stat-grid" style="margin:.6rem 0 .2rem">' +
       "<div><b>" + st.read + "/" + st.cards + "</b><span>已学卡片</span></div>" +

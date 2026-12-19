@@ -18,10 +18,14 @@
   V.learnHome = function () {
     const st = S.overallStats();
     const midQ = S.sectionQuestions("midterm");
+    const who = S.who();
+    const whoName = who ? (window.profileName ? window.profileName(who) : who) : "";
+    const petIcon = who === "A" ? "🐱" : who === "B" ? "🐰" : "📘";
     let html = "";
     html += '<div class="hero">' +
-      '<h1>📘 计算机组成原理</h1>' +
-      '<p>8 章知识点精讲 · ' + S.cards.length + ' 张卡片 · ' + S.questions.length + ' 道题目</p>' +
+      '<div class="hero-who">' + petIcon + ' ' + U.esc(whoName || "学习空间") + '</div>' +
+      '<h1>' + petIcon + ' 计算机组成原理</h1>' +
+      '<p>' + (whoName ? U.esc(whoName) + "的专属学习空间 · " : "") + '8 章知识点精讲 · ' + S.cards.length + ' 张卡片 · ' + S.questions.length + ' 道题目</p>' +
       '<div class="hero-stats">' +
       '<div><b>' + st.read + "/" + st.cards + "</b><span>已学卡片</span></div>" +
       '<div><b>' + st.done + "/" + st.total + "</b><span>已练题目</span></div>" +
