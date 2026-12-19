@@ -75,7 +75,7 @@
       }
       html += "</div>";
     });
-    html += '<div class="tiny muted" style="text-align:center;margin:1rem 0 .5rem">数据保存在本机浏览器 · 支持 A/B 双档案与云端同步（见「我的」）</div>';
+    html += '<div class="tiny muted" style="text-align:center;margin:1rem 0 .5rem">数据保存在本机浏览器 · 支持小猫 / 兔子双档案与云端同步（见「我的」）</div>';
 
     return {
       topbar: tb(false, "计组学习", "计算机组成原理"),

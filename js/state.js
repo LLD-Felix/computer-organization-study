@@ -2,6 +2,7 @@
 (function () {
   const U = window.U;
   const S = (window.S = {});
+  const pname = window.profileName || function (id) { return id; };
 
   const LS_PROFILE = "jz_profile_";
   const LS_ACTIVE = "jz_active_profile";
@@ -472,7 +473,7 @@
           if (p) { files[gistFileName(id)] = { content: JSON.stringify(p, null, 1) }; seeded.push(id); }
         });
         const data = await ghFetch("https://api.github.com/gists", "POST", token, {
-          description: "计组学习 · 双人学习档案（档案 A / 档案 B 各一份，一起云同步）",
+          description: "计组学习 · 双人学习档案（小猫 / 兔子各一份，一起云同步）",
           public: false,
           files: files,
         });
@@ -525,7 +526,7 @@
     let gistId = (cfg.gistId || "").trim();
     if (!gistId) {
       const data = await ghFetch("https://api.github.com/gists", "POST", token, {
-        description: "计组学习 · 双人学习档案（档案 A / 档案 B 各一份，一起云同步）",
+        description: "计组学习 · 双人学习档案（小猫 / 兔子各一份，一起云同步）",
         public: false,
         files: { [fname]: { content: content } },
       });
@@ -552,7 +553,7 @@
     const fname = gistFileName(id);
     const data = await ghFetch("https://api.github.com/gists/" + encodeURIComponent(gistId), "GET", token);
     const f = data && data.files ? data.files[fname] : null;
-    if (!f) throw new Error("云端 Gist 中没有档案 " + id + " 的备份文件（" + fname + "）");
+    if (!f) throw new Error("云端 Gist 中没有" + pname(id) + "档案的备份文件（" + fname + "）");
     let content = f.content;
     if (f.truncated && f.raw_url) {
       const r = await fetch(f.raw_url);
